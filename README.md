@@ -1,30 +1,28 @@
 # CWOS 中文写作思维系统
 
-CWOS 是一个面向中文写作任务的 Codex Skill，帮助模型识别作者与读者、整理材料与证据、控制事实边界、选择文体和结构，并完成针对性的审校。
+面向中文写作的公开智能体技能：识别任务、作者与读者，分析材料和证据，选择文体与结构，再按风险审稿。
 
-当前版本：**v1.3**。本版统一优先级和 A/B/C/D 事实编码，修正百分制评分并补充任务权重，同时升级包校验脚本。版本记录见 [`references/VERSION.md`](references/VERSION.md)。
+**当前版本：v1.4** · [版本记录](references/VERSION.md) · [技能入口](SKILL.md)
 
-## 安装
+## 让其他智能体读取
 
-在 Windows PowerShell 中，把仓库克隆到 Codex 的 Skills 目录：
+仓库为公开仓库，可通过 GitHub 网页或原始文件链接读取：
 
-```powershell
-git clone https://github.com/Walnut017/cwos-writing-system.git "$env:USERPROFILE\.codex\skills\cwos-writing-system"
-```
+- [SKILL.md 原文](https://raw.githubusercontent.com/Walnut017/cwos-writing-system/main/SKILL.md)
+- [所有文件](https://github.com/Walnut017/cwos-writing-system)
 
-如果你的 Codex 使用自定义 `CODEX_HOME`，请把仓库放到该目录下的 `skills/cwos-writing-system`。安装后，按 Codex 的 Skill 使用方式调用 `cwos-writing-system`。
+智能体可先读取 SKILL.md，再按任务需要读取 references/ 中对应模块。公开读取不授予写入主分支的权限，也不接入本机 Obsidian。
 
-## 仓库内容
+## 安装到 Codex
 
-- `SKILL.md`：技能入口与执行规则。
-- `references/`：任务路由、材料分析、结构、语言、文体、审校、案例、评测和版本说明。
-- `scripts/validate_cwos.py`：技能包结构检查脚本。
-- `tests/test_cases.jsonl`：CWOS 回归题目。
-- `codex/AGENTS.md`：可选的 Codex 项目级指令模板。
+    git clone https://github.com/Walnut017/cwos-writing-system.git "$env:USERPROFILE\.codex\skills\cwos-writing-system"
 
-## Obsidian 知识库
+若使用自定义 CODEX_HOME，放入该目录的 skills/cwos-writing-system。其他智能体可直接读取公开链接，或使用其支持的技能加载方式。
 
-Obsidian 笔记不包含在本仓库中。只有当前 Codex 环境提供对应的只读连接器时，Skill 才能按任务检索相关笔记；GitHub 上的公开仓库本身不会连接本地 Vault，也不会把知识库写入模型。只读取当前任务需要的少量内容，不把笔记中的示例事实带入真实任务。未运行独立对照评测时，不把检索成功表述为写作质量提升。
+## 内容与隐私
 
-本仓库是技能包的公开副本；外层开发目录中的构建基线、重复的历史导出和 ZIP 归档未纳入发布内容。
+Obsidian 私有知识库不在本仓库。仅具备用户授权只读连接的客户端可按需检索；其他客户端需自行获得授权连接或由用户提供可分享材料。检索不等于模型训练或写作效果证明。
 
+## 文件
+
+SKILL.md 为入口；references/ 按需提供规则；scripts/validate_cwos.py 检查包完整性；tests/test_cases.jsonl 保存回归题；codex/AGENTS.md 是可选项目模板。

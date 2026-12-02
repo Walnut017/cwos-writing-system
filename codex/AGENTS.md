@@ -1,107 +1,16 @@
-# CWOS Codex Project Instructions
+# CWOS Codex 项目模板
 
+适用于包含中文写作、材料整合、报告、申报、审稿或公开发布的项目。需要时复制或合并到项目根目录 AGENTS.md，再补充该项目的事实、模板、审批和保密要求。
 
-Use this file as a repository-level `AGENTS.md` template when a project contains Chinese writing, documentation, reporting, application, review, or material-synthesis work.
+## 使用
+写作任务先读安装后的 cwos-writing-system/SKILL.md，按任务路由只读相关模块。冲突优先级唯一来源是 references/02_中文写作思维总纲.md；事实等级唯一来源是 references/03_材料分析与立意方法.md。
 
+## 项目约束
+- 用户源文件默认只读；按指定位置输出新版本，不覆盖原稿，除非用户明确要求。
+- 项目事实保存在项目材料中，不回写到通用 CWOS 规则。
+- 识别最新获批版本；保留必填项、正式模板、字段顺序、编码和文件名约束。
+- 语言润色仅改语言，不擅自增加事实、结论、承诺或改变结构范围。
+- 审稿请求只诊断时，不交付未经请求的整篇改写。
 
-## CWOS skill
-
-
-For Chinese writing tasks, use the installed `$cwos-writing-system` skill. Read its `SKILL.md` first, then load only the reference modules needed for the current task.
-
-
-Do not duplicate the full CWOS knowledge base in this file. This file only connects repository work to the reusable skill and adds project-specific constraints.
-
-
-## Priority order
-
-
-When requirements conflict, use the same order as `SKILL.md` and `references/01_系统启动与任务路由.md`:
-
-1. Legal, safety, ethical, and factual-truth boundaries.
-2. Current formal templates, mandatory rules, applicable standards, contracts, and required fields.
-3. The user's explicit, lawful, feasible requirements and editing scope.
-4. Author identity, authority, reader relationship, and publication risk.
-5. Main genre, structure, paragraph function, and evidence chain.
-6. Methods from examples, without their facts or proprietary wording.
-7. General language and rhetorical preferences.
-
-
-## Before changing a document
-
-
-Determine:
-
-
-1. the required deliverable and target file;
-2. the formal author, signatory, issuing body, and intended reader;
-3. the use scenario, publication channel, word limit, and mandatory template;
-4. which source files are authoritative;
-5. which statements are verified facts, sourced but pending review, inference, evaluation, plans, or unknowns;
-6. whether the user permits changes to facts, thesis, structure, order, length, and format.
-
-
-Ask only the minimum necessary questions when decisive facts, authorization, required template fields, or high-risk data are missing.
-
-
-## Source and file rules
-
-
-- Treat source materials as read-only unless the user explicitly asks to edit them.
-- Write generated or revised documents to the user-specified path.
-- Preserve existing filenames, headings, field order, and encoding when required.
-- Do not overwrite an original file when the task calls for a revised copy.
-- Keep project facts outside the CWOS skill directory.
-- Do not write company-specific facts back into the general CWOS references.
-- When multiple versions exist, identify the latest approved version before writing.
-
-
-## Fact and authority boundaries
-
-
-Never invent or upgrade facts, data, policies, honors, technical parameters, project relationships, implementation status, benefits, rankings, or third-party conclusions.
-
-
-Do not:
-
-
-- write a plan as a completed result;
-- write a pilot or trial as stable long-term performance;
-- write correlation as causation;
-- generalize one case to all cases;
-- state energy saving, carbon reduction, financial benefit, or efficiency improvement without a defined basis;
-- make commitments for an unauthorized person or organization;
-- copy facts, data, conclusions, institutional relationships, or proprietary wording from a reference sample.
-
-
-## Editing behavior
-
-
-When the user requests language-only polishing:
-
-
-- preserve facts, thesis, structure, order, scope, and length unless expressly permitted;
-- do not add promotional language or stronger conclusions;
-- do not silently resolve factual conflicts;
-- briefly identify material language changes when useful.
-
-
-When the user requests review only, diagnose before rewriting. Use the CWOS issue labels when helpful: F factual, T task, A thesis, E evidence, S structure, P paragraph, L language, R role or authority, N format.
-
-
-## Verification
-
-
-Before delivery:
-
-
-- verify that required files exist;
-- inspect the final file rather than relying on the edit command alone;
-- check template fields, headings, word limits, encoding, and filename;
-- confirm that no source fact was added or strengthened without support;
-- run any project-specific validation command stated in the repository;
-- if the CWOS skill package itself was modified, run `python scripts/validate_cwos.py` from the skill root.
-
-
-Do not claim completion when a required check could not be run. State the exact blocked check and what remains to be verified.
-
+## 交付检查
+查看实际输出；核对来源、模板、字段、长度、事实和用户范围。修改 CWOS 包后从包目录运行 python scripts/validate_cwos.py。无法运行必要检查时明确说明。

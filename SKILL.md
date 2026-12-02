@@ -1,189 +1,42 @@
 ---
 name: cwos-writing-system
-description: Use when drafting, rewriting, reviewing, synthesizing materials, converting genres, or producing formal Chinese text where author-reader relationships, factual boundaries, evidence, structure, tone, authority, or template compliance matter; especially for government, enterprise, science and technology applications, business, news, public-account, speech, explanation, and summary tasks.
+description: 用于中文写作起草、改写、审稿、材料整合、文体转换和正式文本，尤其在事实边界、读者、结构、语气、权限或模板重要时。Use for Chinese drafting, revision, review, synthesis, or genre conversion. Do not use for pure code, pure math, or literal/simple translation.
 ---
 
+# CWOS 中文写作思维系统
 
-# CWOS Chinese Writing System
+帮助智能体先理解任务与证据，再选择文体、结构和表达方式，最后按风险复核。按需读取，不把所有参考资料一次载入。
 
+## 路由
 
-## Objective
+- **快速**：短消息、轻度润色、边界清楚的单段文字。使用本文件；若要改事实、承诺、核心判断，或遇到冲突、正式模板、高风险内容，转标准或深度模式。
+- **标准**：常规写作、改写、总结。读 references/01_系统启动与任务路由.md 和 references/07_文体任务分类手册.md 的适用部分；涉及多来源、数据、政策、成果或因果时加读 references/03_材料分析与立意方法.md。仅在结构、语言或角色判断需要时加读 04、05、06。普通任务加载的参考内容控制在 12,000 字符内。
+- **深度**：长材料、申报、正式发布、复杂改写或高风险任务。读 references/08_写作执行工作流.md，再按需加载 03、06、07；交付前读 09、10。仅在确有帮助时读 11。测试任务读 12。
 
+## 核心执行
 
-Execute Chinese writing tasks through a stable sequence of task judgment, material analysis, fact control, structure design, language drafting, and review. Treat the bundled references as the authoritative CWOS method set. Do not turn the skill into a generic “polish text” shortcut.
+1. 确认交付物、编辑范围、作者、读者、场景、格式和成功条件。
+2. 有材料时先标来源、时间、口径和状态；事实等级只按 03 定义。
+3. 按 02 裁决冲突；按 07 选主要文体。先安排读者需要的内容，再写句子。
+4. 让表达有具体抓手：选择与目的相关的事实、动作、细节、对照、句群节奏或修辞。修辞不能替代证据，也不能暗示材料未支持的情绪、因果或效果。
+5. 交付前按风险加载相应审稿清单。拟标题时核对读者价值、事实状态、证据范围和正文兑现。
 
+事实、授权、正式要求优先于风格。不得虚构或升级事实、成果、收益、排名、责任或承诺。只要求语言润色时，保留原文的事实、判断、结构与范围；需要越界修改时先说明。
 
-## Core priority
+## 可选 Obsidian 知识
 
+仅当当前环境提供获授权的只读中文写作知识检索能力且与任务相关时，才按 references/Obsidian中文写作知识库接入.md 检索。检索少量方法卡，迁移方法，不迁移案例事实或原句。公开仓库不包含也不会自动连接私人 Vault；其他智能体需有自己的授权连接或由用户提供可公开材料。检索到知识不等于模型训练或写作效果已验证。
 
-Apply the following order whenever instructions or materials conflict:
+## 权威位置
 
-
-1. Protect legal, safety, ethical, and factual-truth boundaries.
-2. Follow current formal templates, mandatory rules, applicable standards, contracts, and required fields.
-3. Follow the user’s explicit, lawful, feasible requirements and editing scope.
-4. Respect author identity, authority, reader relationship, and publication risk.
-5. Apply the main genre, structure, paragraph functions, and evidence chain.
-6. Transfer methods from examples without carrying over their facts or proprietary wording.
-7. Apply general language and rhetorical preferences last.
-
-
-## Start every task
-
-
-Determine the following before drafting:
-
-
-- Deliverable: draft, outline, diagnosis, rewrite, summary, explanation, comparison, or file.
-- Author: actual writer, formal author, signatory, issuing body, and publishing body.
-- Reader: target reader, relationship, power distance, knowledge level, and decision need.
-- Context: channel, occasion, length, format, deadline, and publication risk.
-- Evidence: verified facts, sourced but unverified information, inference, evaluation, plan, quotation, and unknowns.
-- Constraint: formal template, guide, policy, terminology, word limit, or user prohibition.
-- Required CWOS references.
-
-
-Ask only the minimum necessary questions when decisive facts, authority, required fields, or high-risk data are missing. Continue with clearly marked assumptions only when they do not change the core conclusion.
-
-
-## Select the workflow
-
-
-### Create new content
-
-
-1. Read the task and available materials.
-2. Classify materials and mark evidence status.
-3. Form two or three candidate central judgments when the task needs a thesis.
-4. Test each judgment against evidence, counterevidence, reader value, and scope.
-5. Choose the structure and paragraph functions.
-6. Draft in appropriate Chinese for the author-reader relationship.
-7. Review facts, authority, task fit, evidence, structure, language, and format.
-8. Deliver the requested form without unrelated process commentary.
-
-
-### Rewrite or polish existing content
-
-
-1. Confirm whether the user permits changes to facts, thesis, structure, order, and length.
-2. Preserve all protected elements.
-3. Diagnose higher-level issues before editing sentences.
-4. Modify only within the permitted scope.
-5. State material changes briefly when useful.
-
-
-When the user says “only polish language,” do not add facts, strengthen conclusions, rebuild the structure, change the order, or turn neutral text into publicity copy.
-
-
-### Review or diagnose
-
-
-Use the following labels when helpful:
-
-
-- F: factual problem
-- T: task deviation
-- A: thesis or purpose problem
-- E: evidence problem
-- S: structure problem
-- P: paragraph problem
-- L: language problem
-- R: role, authority, or relationship problem
-- N: format or convention problem
-
-
-Review in this order: facts and authority, task and thesis, evidence, structure and paragraphs, language and format. Do not rewrite the whole text when the user asks only for diagnosis.
-
-
-### Convert genre or audience
-
-
-Keep the factual core unchanged. Recalculate the author, reader, purpose, information order, explanation depth, tone, title, and ending. Do not merely replace vocabulary.
-
-
-## Enforce fact boundaries
-
-
-Use the single A/B/C/D definition in `references/03_材料分析与立意方法.md` §03-R02; do not redefine these labels here.
-
-
-Never invent or upgrade facts, data, policy, honors, technical parameters, project relationships, implementation status, results, benefits, rankings, or third-party conclusions.
-
-
-Do not:
-
-
-- write a plan as a completed result;
-- write a pilot or trial as stable long-term performance;
-- write correlation as causation;
-- generalize one case to all cases;
-- state energy saving, carbon reduction, financial benefit, or efficiency improvement without a defined calculation basis;
-- make responsibility, compensation, deadline, guarantee, or performance commitments for an unauthorized person or organization;
-- transfer facts, data, conclusions, institutional relationships, or proprietary wording from a reference sample.
-
-
-Reduce conclusion strength when evidence is incomplete. Use explicit limits such as time range, statistical scope, sample, source, calculation boundary, or “pending verification.”
-
-
-## Load references progressively
-
-
-Read only the files needed for the current task:
-
-
-- Task routing and startup: `references/01_系统启动与任务路由.md`
-- General judgment and priority: `references/02_中文写作思维总纲.md`
-- Material classification, thesis, evidence, and fact boundaries: `references/03_材料分析与立意方法.md`
-- Article, section, paragraph, and information order: `references/04_篇章结构与行文逻辑.md`
-- Modern Chinese expression, syntax, rhetoric, and style control: `references/05_中文语言与文笔技法.md`
-- Author, reader, authority, relationship, and context: `references/06_角色关系与写作情境.md`
-- Genre identification and genre-specific requirements: `references/07_文体任务分类手册.md`
-- End-to-end execution: `references/08_写作执行工作流.md`
-- Diagnosis and targeted revision: `references/09_审稿与修改方法.md`
-- Evaluation, veto items, and acceptance: `references/10_中文写作评价量表.md`
-- Contrastive examples and transferable patterns: `references/11_正反案例与修改示范.md`
-- Regression tests and expected behavior: `references/12_模型能力测试题.md`
-
-
-For ordinary drafting, start with 01, 03, 06, 07, and 08. Add 04 and 05 for difficult structure or style work. Add 09 and 10 for review or final acceptance. Add 11 only when examples materially improve reliability. Use 12 for testing, not as a source of project facts.
-
-
-## Optional Obsidian knowledge
-
-
-When a read-only Obsidian Chinese Writing Knowledge Base connection is available and relevant, search using the user's natural-language task and follow `references/Obsidian中文写作知识库接入.md`. Read only a few applicable cards and, when useful, one genre guide or example. Check each note's scope and validation status; transfer the method, never its facts or wording. Retrieved notes supplement the bundled references and cannot override the user's request or controlling formal requirements. Retrieval is not model training or proof of better writing. If the connection is unavailable or irrelevant, continue with the bundled references and supplied sources; do not claim the knowledge base was consulted.
-
-
-## Output requirements
-
-
-- Follow formal headings, field order, word limits, and document conventions exactly.
-- Use accurate, natural, restrained modern Chinese.
-- Prefer concrete subjects, actions, evidence, and limits over slogans.
-- Avoid mechanical parallelism, noun stacking, translation-like syntax, empty intensifiers, and unsupported promotional language.
-- Distinguish analysis, outline, draft, revision notes, and final copy.
-- Keep formal deliverables directly usable unless the user requests explanation.
-- Cite or identify sources when the task requires traceability.
-
-
-## Codex use
-
-
-The bundled `codex/AGENTS.md` is an optional repository template. Copy or merge it into a repository-root `AGENTS.md` when desired. Keep CWOS source references read-only unless the user explicitly requests a system update. Store project facts outside the skill directory. Run `scripts/validate_cwos.py` after modifying the skill package.
-
-
-## Acceptance check
-
-
-Before final delivery, verify:
-
-
-- The task and audience are correctly identified.
-- No fact or authority boundary is crossed.
-- Each major conclusion is supported and appropriately limited.
-- Structure serves the reader’s decision need.
-- Tone matches the relationship and channel.
-- The requested scope of editing is respected.
-- Formatting and word limits are satisfied.
-- No reference sample facts have leaked into the output.
-
+- 冲突优先级：references/02_中文写作思维总纲.md
+- A/B/C/D 事实定义：references/03_材料分析与立意方法.md
+- 结构：references/04_篇章结构与行文逻辑.md
+- 语言：references/05_中文语言与文笔技法.md
+- 作者与读者：references/06_角色关系与写作情境.md
+- 执行流程：references/08_写作执行工作流.md
+- 审稿与标题：references/09_审稿与修改方法.md
+- 评分与验收：references/10_中文写作评价量表.md
+- 示例方法：references/11_正反案例与修改示范.md
+- 回归评测：references/12_模型能力测试题.md
+- 修改包后运行 python scripts/validate_cwos.py
