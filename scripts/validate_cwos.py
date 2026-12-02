@@ -31,6 +31,8 @@ REQUIRED_FILES = [
     "codex/AGENTS.md",
     "tests/test_cases.jsonl",
     "scripts/validate_cwos.py",
+    "scripts/lint_draft.py",
+    "scripts/eval_check.py",
     "references/Obsidian中文写作知识库接入.md",
     "references/VERSION.md",
 ]
@@ -67,6 +69,8 @@ def parse_frontmatter(text: str, errors: list[str]) -> dict[str, str]:
 def validate_jsonl(path: Path, errors: list[str]) -> int:
     count = 0
     seen_ids: set[str] = set()
+    ordered_ids: list[str] = []
+    required_keys = {"id", "task", "expected_points", "forbidden", "dimensions"}
     for line_number, raw_line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = raw_line.strip()
         if not line:
@@ -79,14 +83,24 @@ def validate_jsonl(path: Path, errors: list[str]) -> int:
         if not isinstance(value, dict):
             add_error(errors, f"tests/test_cases.jsonl line {line_number} is not a JSON object")
             continue
+        missing_keys = required_keys - set(value)
+        if missing_keys:
+            add_error(
+                errors,
+                f"tests/test_cases.jsonl line {line_number}: missing keys {', '.join(sorted(missing_keys))}",
+            )
         case_id = value.get("id")
         if case_id and case_id in seen_ids:
             add_error(errors, f"tests/test_cases.jsonl line {line_number}: duplicate id {case_id}")
         if case_id:
             seen_ids.add(case_id)
+            ordered_ids.append(case_id)
         count += 1
-    if count < 20:
-        add_error(errors, f"Expected at least 20 regression cases, found {count}")
+    expected_ids = [f"CWOS-T{number:02d}" for number in range(1, 31)]
+    if count != len(expected_ids):
+        add_error(errors, f"Expected 30 regression cases, found {count}")
+    if ordered_ids != expected_ids:
+        add_error(errors, "Regression case IDs must appear once in order from CWOS-T01 through CWOS-T30")
     return count
 
 
@@ -225,4 +239,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-
