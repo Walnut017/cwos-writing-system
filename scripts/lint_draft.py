@@ -17,9 +17,12 @@ RISK_TERMS = (
     "显著提升", "显著降低", "零风险", "彻底解决",
 )
 PERCENT_CHANGE = re.compile(
-    r"(?:下降|减少|降低|增加|上升|增长|提高|提升)[^。\n]{0,12}\d+(?:\.\d+)?\s*%"
+    r"(?:下降|减少|降低|增加|上升|增长|提高|提升)[^，,。！？；;!?\n%％\d]{0,12}?"
+    r"\d+(?:[.．]\d+)?\s*[%％]"
 )
-HAS_BASE = re.compile(r"基期|基线|相比|相较|同比|环比|较上期|百分点")
+HAS_BASE = re.compile(r"基期|基线|相比|相较|同比|环比|较(?:上|去|前|基)|比(?:上|去|前)|以.{1,12}为基数")
+CLAUSE = re.compile(r"[^，,。！？；;!?\n]+")
+LEADING_BASE = re.compile(r"(?:与|同|和|较|相较|相比|比|以)[^，,。！？；;!?\n%％]{1,24}(?:相比|比较|为基数|同期|上月|上期|去年)")
 
 
 def _line_number(text: str, offset: int) -> int:
@@ -82,10 +85,24 @@ def inspect_text(
             warnings.append(f"第 {_line_number(text, offset)} 行含需核验的强断言：{term}")
             start = offset + len(term)
 
-    percent_matches = list(PERCENT_CHANGE.finditer(text))
-    if percent_matches and not HAS_BASE.search(text):
-        warnings.append("出现百分比变化表述；请核对基数、比较区间以及是否应写为百分点。")
-    if "%" in text and "百分点" in text:
+    previous = None
+    for clause in CLAUSE.finditer(text):
+        fragment = clause.group()
+        has_leading_base = (
+            previous is not None
+            and text[previous.end():clause.start()] in ("，", ",")
+            and LEADING_BASE.fullmatch(previous.group().strip())
+        )
+        start = 0
+        for match in PERCENT_CHANGE.finditer(fragment):
+            context = fragment[start:match.end()]
+            trailing_base = re.match(r"\s*[（(](?:同比|环比|较上期)[)）]", fragment[match.end():])
+            if not (HAS_BASE.search(context) or trailing_base or (start == 0 and has_leading_base)):
+                line = _line_number(text, clause.start() + match.start())
+                warnings.append(f"第 {line} 行「{match.group()}」请核对基数、比较区间及百分比口径。")
+            start = match.end()
+        previous = clause
+    if ("%" in text or "％" in text) and "百分点" in text:
         warnings.append("同一文本同时出现 % 与百分点；请核对单位和计算口径。")
 
     stats = {

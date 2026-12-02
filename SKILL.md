@@ -1,6 +1,6 @@
 ---
 name: cwos-writing-system
-description: 用于中文写作起草、改写、审稿、材料整合、文体转换和正式文本，尤其在事实边界、读者、结构、语气、权限或模板重要时。Use for Chinese drafting, revision, review, synthesis, or genre conversion. Do not use for pure code, pure math, or literal/simple translation.
+description: 用于中文写作起草、选题立意、作者风格与局部改稿、跨媒介文案、审稿、材料整合、文体转换和正式文本，尤其在事实边界、读者、结构、语气、权限或模板重要时。Use for Chinese drafting, revision, review, synthesis, or genre conversion. Do not use for pure code, pure math, or literal/simple translation.
 ---
 
 # CWOS 中文写作思维系统
@@ -12,6 +12,12 @@ description: 用于中文写作起草、改写、审稿、材料整合、文体�
 - **快速**：短消息、轻度润色、边界清楚的单段文字。使用本文件；若要改事实、承诺、核心判断，或遇到冲突、正式模板、高风险内容，升级。
 - **标准**：常规写作。读 references/01 和 references/07 的适用部分；多来源、数据、政策、成果或因果任务加读 references/03。按需读 04、05、06。参考材料通常控制在 12,000 字符内。
 - **深度**：长材料、申报、正式发布、复杂改写或高风险任务。按 references/08 的交付门工作，再按需读 03、06、07；交付前读 09、10。需要时调用 11；测试读 12。
+
+## 创作和修改入口
+
+- 选题、提炼亮点或评审材料开头，读 03 的「选择切入角度」。只在用户要备选或取舍理由时展示比较。
+- “像我写的”“只改某段”，先按 05 锁定原稿范围，再从用户认可的样稿提取写法。短改也适用。
+- 公众号、海报、限时口播或同料多写，读 07 的媒介交付表；成稿对照见 11。审稿与复改按 09 检查保留项。
 
 ## 执行要求
 

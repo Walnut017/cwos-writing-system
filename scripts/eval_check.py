@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 DIMENSIONS = ("task", "facts", "structure", "style")
+FORMAL_DIMENSIONS = ("task", "facts", "content", "structure", "genre", "style", "norms")
+RUBRIC_PATH = Path(__file__).resolve().parents[1] / "references" / "10_中文写作评价量表.md"
 VARIANTS = ("A", "B", "C")
 UNBLINDING_KEYS = {
     "model", "model_name", "model_version", "provider", "condition",
@@ -40,18 +43,37 @@ def read_jsonl(path: Path) -> tuple[list[dict], list[str]]:
     return rows, errors
 
 
+def read_weights(path: Path) -> dict[str, list[int]]:
+    weights = {}
+    for profile, numbers in re.findall(r"(?m)^- (.+?)：([0-9/]+)\s*$", path.read_text(encoding="utf-8-sig")):
+        values = list(map(int, numbers.split("/")))
+        if len(values) != len(FORMAL_DIMENSIONS) or sum(values) != 100 or profile in weights:
+            raise ValueError(f"invalid rubric weights for {profile}")
+        weights[profile] = values
+    if not weights:
+        raise ValueError("no rubric profiles found")
+    return weights
+
+
 def validate_rows(
     rows: list[dict],
     case_map: dict[str, dict],
     *,
     minimum_domains: int = 3,
     require_all_cases: bool = False,
+    variants: tuple[str, ...] = VARIANTS,
+    weights: dict[str, list[int]] | None = None,
+    protocol: bool = False,
 ) -> tuple[list[str], list[str], dict]:
     errors: list[str] = []
     warnings: list[str] = []
+    protocol_errors: list[str] = []
+    reviewers: dict[str, set[str]] = defaultdict(set)
+    profiles: dict[str, str] = {}
+    dimensions = FORMAL_DIMENSIONS if weights is not None else DIMENSIONS
     seen: set[tuple[str, str, str]] = set()
     per_case_reviewer: dict[tuple[str, str], set[str]] = defaultdict(set)
-    by_variant: dict[str, list[dict]] = {variant: [] for variant in VARIANTS}
+    by_variant: dict[str, list[dict]] = {variant: [] for variant in variants}
     by_domain_variant: dict[tuple[str, str], list[dict]] = defaultdict(list)
     observed_cases: set[str] = set()
     domains: set[str] = set()
@@ -70,8 +92,8 @@ def validate_rows(
             errors.append(f"{prefix}: unknown case_id")
             continue
         observed_cases.add(case_id)
-        if variant not in VARIANTS:
-            errors.append(f"{prefix}: variant must be A, B, or C")
+        if variant not in variants:
+            errors.append(f"{prefix}: variant must be one of {variants}")
             continue
         if not isinstance(reviewer, str) or not reviewer.strip():
             errors.append(f"{prefix}: reviewer must be a non-empty blind reviewer ID")
@@ -84,6 +106,7 @@ def validate_rows(
         if declared_domain and declared_domain != domain:
             errors.append(f"{prefix}: domain differs from test case metadata")
 
+        reviewer = reviewer.strip()
         key = (case_id, reviewer, variant)
         if key in seen:
             errors.append(f"{prefix}: duplicate case/reviewer/variant")
@@ -91,16 +114,29 @@ def validate_rows(
         seen.add(key)
         per_case_reviewer[(case_id, reviewer)].add(variant)
 
+        reviewers[case_id].add(reviewer)
+        if protocol and (not isinstance(row.get("evidence"), str) or not row["evidence"].strip()):
+            protocol_errors.append(f"{prefix}: missing review evidence")
         scores = row.get("scores")
         if not isinstance(scores, dict):
             errors.append(f"{prefix}: scores must be an object")
             continue
-        missing = set(DIMENSIONS) - set(scores)
+        missing = set(dimensions) - set(scores)
         if missing:
             errors.append(f"{prefix}: missing score dimensions: {', '.join(sorted(missing))}")
             continue
+        if weights is None and set(FORMAL_DIMENSIONS).issubset(scores):
+            errors.append(f"{prefix}: select --scale formal for seven-dimension scores")
+            continue
+        profile = row.get("profile")
+        if weights is not None:
+            if not isinstance(profile, str) or profile not in weights:
+                errors.append(f"{prefix}: missing or unknown rubric profile")
+                continue
+            if profiles.setdefault(case_id, profile) != profile:
+                errors.append(f"{prefix}: inconsistent rubric profile for {case_id}")
         valid = True
-        for dimension in DIMENSIONS:
+        for dimension in dimensions:
             score = scores[dimension]
             if isinstance(score, bool) or not isinstance(score, int) or not 1 <= score <= 5:
                 errors.append(f"{prefix}: {dimension} score must be an integer from 1 to 5")
@@ -111,15 +147,23 @@ def validate_rows(
             valid = False
         if valid:
             normalized = dict(row)
-            normalized["_overall"] = statistics.mean(scores[d] for d in DIMENSIONS)
+            if weights is None:
+                normalized["_overall"] = statistics.mean(scores[d] for d in dimensions)
+            else:
+                normalized["_overall"] = sum(scores[d] * w for d, w in zip(dimensions, weights[profile])) / 5
             by_variant[variant].append(normalized)
             by_domain_variant[(domain, variant)].append(normalized)
 
-    for key, variants in per_case_reviewer.items():
-        if set(VARIANTS) != variants:
+    for key, observed_variants in per_case_reviewer.items():
+        if set(variants) != observed_variants:
             errors.append(
-                f"{key[0]} reviewer {key[1]}: expected one score for each A/B/C variant"
+                f"{key[0]} reviewer {key[1]}: expected one score for each configured variant {variants}"
             )
+
+    if protocol:
+        for case_id, identifiers in reviewers.items():
+            if len(identifiers) < 2:
+                protocol_errors.append(f"{case_id}: at least two distinct reviewer IDs required")
 
     if len(domains) < minimum_domains:
         errors.append(f"need at least {minimum_domains} evaluation domains; found {len(domains)}")
@@ -129,23 +173,24 @@ def validate_rows(
         if missing_cases:
             errors.append("missing test cases: " + ", ".join(sorted(missing_cases)))
 
-    for variant in VARIANTS:
+    for variant in variants:
         if not by_variant[variant]:
             errors.append(f"no valid score records for variant {variant}")
 
     severe = [
         row for row in rows
-        if row.get("variant") in VARIANTS and row.get("severe_fail") is True
+        if row.get("variant") in variants and row.get("severe_fail") is True
     ]
     summary = {
         "domains": sorted(domains),
+        "protocol_errors": protocol_errors,
         "cases": sorted(observed_cases),
         "variant_means": {
             variant: (
                 statistics.mean(row["_overall"] for row in by_variant[variant])
                 if by_variant[variant] else None
             )
-            for variant in VARIANTS
+            for variant in variants
         },
         "dimension_means": {
             variant: {
@@ -153,9 +198,9 @@ def validate_rows(
                     statistics.mean(row["scores"][dimension] for row in by_variant[variant])
                     if by_variant[variant] else None
                 )
-                for dimension in DIMENSIONS
+                for dimension in dimensions
             }
-            for variant in VARIANTS
+            for variant in variants
         },
         "domain_variant_means": {
             f"{domain}/{variant}": statistics.mean(row["_overall"] for row in values)
@@ -209,9 +254,14 @@ def main() -> int:
         default=Path(__file__).resolve().parents[1] / "tests" / "test_cases.jsonl",
     )
     parser.add_argument("--minimum-domains", type=int, default=3)
+    parser.add_argument("--arms", choices=("AB", "ABC"), default="ABC")
+    parser.add_argument("--scale", choices=("legacy", "formal"), default="legacy")
+    parser.add_argument("--format-only", action="store_true", help="inspect historical records without certifying the protocol")
     parser.add_argument("--require-all-cases", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     args = parser.parse_args()
+    if args.minimum_domains < 1:
+        parser.error("--minimum-domains must be positive")
 
     if args.self_test:
         return self_test()
@@ -232,9 +282,17 @@ def main() -> int:
             print(f"ERROR: {error}", file=sys.stderr)
         return 1
 
+    try:
+        weights = read_weights(RUBRIC_PATH) if args.scale == "formal" else None
+    except (ValueError, OSError) as exc:
+        parser.error(str(exc))
+    variants = tuple(args.arms)
     errors, warnings, summary = validate_rows(
         results,
         case_map,
+        variants=variants,
+        weights=weights,
+        protocol=not args.format_only,
         minimum_domains=args.minimum_domains,
         require_all_cases=args.require_all_cases,
     )
@@ -243,19 +301,29 @@ def main() -> int:
     for error in errors:
         print(f"ERROR: {error}", file=sys.stderr)
     print(f"INFO: cases={len(summary['cases'])} domains={len(summary['domains'])}")
-    for variant in VARIANTS:
+    unit = "weighted /100" if weights else "descriptive /5"
+    for variant in variants:
         mean = summary["variant_means"][variant]
-        print(f"INFO: {variant} descriptive mean={mean:.3f}" if mean is not None else f"INFO: {variant} no scores")
+        print(f"INFO: {variant} {unit} mean={mean:.3f}" if mean is not None else f"INFO: {variant} no scores")
         for dimension, value in summary["dimension_means"][variant].items():
             if value is not None:
                 print(f"INFO:   {dimension}={value:.3f}")
     for domain_variant, value in summary["domain_variant_means"].items():
-        print(f"INFO: domain {domain_variant} descriptive mean={value:.3f}")
+        print(f"INFO: domain {domain_variant} {unit} mean={value:.3f}")
     print(f"INFO: severe_fail_count={summary['severe_fail_count']}")
     print("FAIL: invalid evaluation package" if errors else "PASS: score file format is valid")
     if errors:
         return 1
-    return 2 if summary["severe_fail_count"] else 0
+    for issue in summary["protocol_errors"]:
+        print(f"PROTOCOL: {issue}", file=sys.stderr)
+    if summary["severe_fail_count"]:
+        print("FAIL: severe-fail veto")
+        return 2
+    if summary["protocol_errors"]:
+        print("FAIL: review protocol incomplete")
+        return 1
+    print("INFO: format-only check" if args.format_only else "PASS: recorded protocol requirements met")
+    return 0
 
 
 if __name__ == "__main__":

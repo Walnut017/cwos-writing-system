@@ -30,6 +30,7 @@ REQUIRED_FILES = [
     "agents/openai.yaml",
     "codex/AGENTS.md",
     "tests/test_cases.jsonl",
+    "tests/rubrics.jsonl",
     "scripts/validate_cwos.py",
     "scripts/lint_draft.py",
     "scripts/eval_check.py",
@@ -66,42 +67,48 @@ def parse_frontmatter(text: str, errors: list[str]) -> dict[str, str]:
     return data
 
 
-def validate_jsonl(path: Path, errors: list[str]) -> int:
-    count = 0
-    seen_ids: set[str] = set()
-    ordered_ids: list[str] = []
-    required_keys = {"id", "task", "expected_points", "forbidden", "dimensions"}
-    for line_number, raw_line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
-        line = raw_line.strip()
-        if not line:
+def read_cases(path: Path, fields: set[str], errors: list[str]) -> dict[str, dict]:
+    records: dict[str, dict] = {}
+    for number, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        if not line.strip():
             continue
         try:
-            value = json.loads(line)
+            row = json.loads(line)
         except json.JSONDecodeError as exc:
-            add_error(errors, f"tests/test_cases.jsonl line {line_number}: {exc}")
+            errors.append(f"{path.name}:{number}: {exc}")
             continue
-        if not isinstance(value, dict):
-            add_error(errors, f"tests/test_cases.jsonl line {line_number} is not a JSON object")
+        if not isinstance(row, dict) or not fields.issubset(row):
+            errors.append(f"{path.name}:{number}: missing required fields")
             continue
-        missing_keys = required_keys - set(value)
-        if missing_keys:
-            add_error(
-                errors,
-                f"tests/test_cases.jsonl line {line_number}: missing keys {', '.join(sorted(missing_keys))}",
-            )
-        case_id = value.get("id")
-        if case_id and case_id in seen_ids:
-            add_error(errors, f"tests/test_cases.jsonl line {line_number}: duplicate id {case_id}")
-        if case_id:
-            seen_ids.add(case_id)
-            ordered_ids.append(case_id)
-        count += 1
-    expected_ids = [f"CWOS-T{number:02d}" for number in range(1, 31)]
-    if count != len(expected_ids):
-        add_error(errors, f"Expected 30 regression cases, found {count}")
-    if ordered_ids != expected_ids:
-        add_error(errors, "Regression case IDs must appear once in order from CWOS-T01 through CWOS-T30")
-    return count
+        case_id = row["id"]
+        if not isinstance(case_id, str) or not re.fullmatch(r"CWOS-T[0-9]{2,}", case_id) or case_id in records:
+            errors.append(f"{path.name}:{number}: invalid or duplicate id")
+            continue
+        records[case_id] = row
+    return records
+
+
+def validate_jsonl(path: Path, errors: list[str]) -> int:
+    cases = read_cases(path, {"id", "domain", "task"}, errors)
+    for case_id, row in cases.items():
+        if set(row) - {"id", "domain", "task", "material"}:
+            errors.append(f"{case_id}: candidate file contains non-public fields")
+        if any(not isinstance(v, str) or not v.strip() for v in row.values()):
+            errors.append(f"{case_id}: empty or invalid candidate field")
+    baseline = {f"CWOS-T{i:02d}" for i in range(1, 35)}
+    if baseline - cases.keys():
+        errors.append("missing regression cases: " + ", ".join(sorted(baseline - cases.keys())))
+    rubric_path = path.with_name("rubrics.jsonl")
+    if rubric_path.is_file():
+        rubrics = read_cases(rubric_path, {"id", "expected_points", "forbidden", "dimensions"}, errors)
+        if cases.keys() != rubrics.keys():
+            errors.append("rubric IDs and public task IDs must match exactly")
+        for case_id, rubric in rubrics.items():
+            for key in ("expected_points", "forbidden"):
+                values = rubric[key]
+                if not isinstance(values, list) or not values or not all(isinstance(v, str) and v.strip() for v in values):
+                    errors.append(f"{case_id}: invalid rubric field {key}")
+    return len(cases)
 
 
 def markdown_outside_code(text: str) -> list[tuple[int, str]]:
