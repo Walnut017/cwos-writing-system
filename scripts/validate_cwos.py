@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-"""Validate the CWOS Agent Skill package."""
-
+"""Validate CWOS package structure and static integrity."""
 
 from __future__ import annotations
 
-
+import argparse
 import json
 import re
 import sys
@@ -12,7 +11,7 @@ from pathlib import Path
 
 
 SKILL_NAME = "cwos-writing-system"
-REQUIRED_REFERENCES = [
+CORE_REFERENCES = [
     "01_系统启动与任务路由.md",
     "02_中文写作思维总纲.md",
     "03_材料分析与立意方法.md",
@@ -32,40 +31,42 @@ REQUIRED_FILES = [
     "codex/AGENTS.md",
     "tests/test_cases.jsonl",
     "scripts/validate_cwos.py",
+    "references/Obsidian中文写作知识库接入.md",
+    "references/VERSION.md",
 ]
+BAD_REFERENCE_PATTERNS = [
+    (re.compile(r"\bRULE-\d{3}\b"), "undefined RULE-* identifier"),
+    (re.compile(r"\bS0[1-9](?:—|-)S10\b"), "unavailable S01—S10 source range"),
+    (re.compile(r"(?m)^\s*接口[：:].*\b13\b"), "nonexistent module 13 interface"),
+]
+BAD_ESCAPE = re.compile(r"\\#|\\-|\\\*\\\*|\d+\\\.")
+INLINE_CODE = re.compile(r"`+[^`\n]*`+")
 
 
-
-
-def fail(errors: list[str], message: str) -> None:
+def add_error(errors: list[str], message: str) -> None:
     errors.append(message)
 
 
-
-
 def parse_frontmatter(text: str, errors: list[str]) -> dict[str, str]:
-    match = re.match(r"^---\n(.*?)\n---\n", text, re.DOTALL)
+    match = re.match(r"^---\r?\n(.*?)\r?\n---\r?\n", text, re.DOTALL)
     if not match:
-        fail(errors, "SKILL.md has no valid YAML frontmatter block")
+        add_error(errors, "SKILL.md has no valid YAML frontmatter block")
         return {}
-
-
     data: dict[str, str] = {}
     for raw_line in match.group(1).splitlines():
         if not raw_line.strip():
             continue
         if ":" not in raw_line:
-            fail(errors, f"Invalid frontmatter line: {raw_line!r}")
+            add_error(errors, f"Invalid frontmatter line: {raw_line!r}")
             continue
         key, value = raw_line.split(":", 1)
         data[key.strip()] = value.strip().strip('"').strip("'")
     return data
 
 
-
-
 def validate_jsonl(path: Path, errors: list[str]) -> int:
     count = 0
+    seen_ids: set[str] = set()
     for line_number, raw_line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = raw_line.strip()
         if not line:
@@ -73,103 +74,155 @@ def validate_jsonl(path: Path, errors: list[str]) -> int:
         try:
             value = json.loads(line)
         except json.JSONDecodeError as exc:
-            fail(errors, f"tests/test_cases.jsonl line {line_number}: {exc}")
+            add_error(errors, f"tests/test_cases.jsonl line {line_number}: {exc}")
             continue
         if not isinstance(value, dict):
-            fail(errors, f"tests/test_cases.jsonl line {line_number} is not a JSON object")
+            add_error(errors, f"tests/test_cases.jsonl line {line_number} is not a JSON object")
+            continue
+        case_id = value.get("id")
+        if case_id and case_id in seen_ids:
+            add_error(errors, f"tests/test_cases.jsonl line {line_number}: duplicate id {case_id}")
+        if case_id:
+            seen_ids.add(case_id)
         count += 1
     if count < 20:
-        fail(errors, f"Expected at least 20 regression cases, found {count}")
+        add_error(errors, f"Expected at least 20 regression cases, found {count}")
     return count
 
 
+def markdown_outside_code(text: str) -> list[tuple[int, str]]:
+    findings: list[tuple[int, str]] = []
+    fence_char: str | None = None
+    fence_size = 0
+    for line_number, line in enumerate(text.splitlines(), 1):
+        stripped = line.lstrip()
+        fence = re.match(r"(`{3,}|~{3,})", stripped)
+        if fence:
+            marker = fence.group(1)
+            char, size = marker[0], len(marker)
+            if fence_char is None:
+                fence_char, fence_size = char, size
+            elif char == fence_char and size >= fence_size:
+                fence_char, fence_size = None, 0
+            continue
+        if fence_char is not None:
+            continue
+        searchable = INLINE_CODE.sub("", line)
+        match = BAD_ESCAPE.search(searchable)
+        if match:
+            findings.append((line_number, match.group(0)))
+    return findings
 
 
-def validate(root: Path) -> tuple[list[str], list[str]]:
+def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], list[str]]:
     errors: list[str] = []
+    warnings: list[str] = []
     notices: list[str] = []
 
-
-    if root.name != SKILL_NAME:
-        fail(errors, f"Skill directory must be named {SKILL_NAME!r}; found {root.name!r}")
-
+    valid_name = root.name == SKILL_NAME or root.name.startswith(SKILL_NAME + "-")
+    if strict_dirname:
+        valid_name = root.name == SKILL_NAME
+    if not valid_name:
+        expectation = SKILL_NAME if strict_dirname else f"{SKILL_NAME!r} or '{SKILL_NAME}-*'"
+        add_error(errors, f"Skill directory must be named {expectation}; found {root.name!r}")
 
     for relative in REQUIRED_FILES:
         if not (root / relative).is_file():
-            fail(errors, f"Missing required file: {relative}")
+            add_error(errors, f"Missing required file: {relative}")
 
-
-    for filename in REQUIRED_REFERENCES:
-        path = root / "references" / filename
+    refs_dir = root / "references"
+    for filename in CORE_REFERENCES:
+        path = refs_dir / filename
         if not path.is_file():
-            fail(errors, f"Missing reference: references/{filename}")
+            add_error(errors, f"Missing reference: references/{filename}")
         elif path.stat().st_size == 0:
-            fail(errors, f"Reference is empty: references/{filename}")
-
+            add_error(errors, f"Reference is empty: references/{filename}")
 
     skill_path = root / "SKILL.md"
     if skill_path.is_file():
         text = skill_path.read_text(encoding="utf-8-sig")
         frontmatter = parse_frontmatter(text, errors)
-        allowed = {"name", "description"}
-        unexpected = sorted(set(frontmatter) - allowed)
+        unexpected = sorted(set(frontmatter) - {"name", "description"})
         if unexpected:
-            fail(errors, "Unexpected frontmatter keys: " + ", ".join(unexpected))
+            add_error(errors, "Unexpected frontmatter keys: " + ", ".join(unexpected))
         if frontmatter.get("name") != SKILL_NAME:
-            fail(errors, f"Frontmatter name must be {SKILL_NAME!r}")
+            add_error(errors, f"Frontmatter name must be {SKILL_NAME!r}")
         description = frontmatter.get("description", "")
         if not description:
-            fail(errors, "Frontmatter description is missing")
+            add_error(errors, "Frontmatter description is missing")
         elif len(description) > 1024:
-            fail(errors, f"Frontmatter description exceeds 1024 characters: {len(description)}")
+            add_error(errors, f"Frontmatter description exceeds 1024 characters: {len(description)}")
         if "TODO" in text or "[TODO" in text:
-            fail(errors, "SKILL.md still contains TODO placeholders")
-        for filename in REQUIRED_REFERENCES:
+            add_error(errors, "SKILL.md still contains TODO placeholders")
+        for filename in CORE_REFERENCES:
             reference = f"references/{filename}"
             if reference not in text:
-                fail(errors, f"SKILL.md does not reference {reference}")
-
+                add_error(errors, f"SKILL.md does not reference {reference}")
 
     yaml_path = root / "agents" / "openai.yaml"
     if yaml_path.is_file():
         yaml_text = yaml_path.read_text(encoding="utf-8-sig")
         for marker in ("interface:", "display_name:", "short_description:"):
             if marker not in yaml_text:
-                fail(errors, f"agents/openai.yaml is missing {marker}")
-
+                add_error(errors, f"agents/openai.yaml is missing {marker}")
 
     tests_path = root / "tests" / "test_cases.jsonl"
     if tests_path.is_file():
         count = validate_jsonl(tests_path, errors)
         notices.append(f"Regression cases: {count}")
 
+    reference_files = sorted(refs_dir.glob("*.md"))
+    reference_chars = 0
+    for path in reference_files:
+        text = path.read_text(encoding="utf-8-sig")
+        reference_chars += len(text)
+        for pattern, label in BAD_REFERENCE_PATTERNS:
+            for match in pattern.finditer(text):
+                line_number = text.count("\n", 0, match.start()) + 1
+                add_error(errors, f"{path.relative_to(root)}:{line_number}: {label}: {match.group(0)}")
+        for line_number, token in markdown_outside_code(text):
+            add_error(errors, f"{path.relative_to(root)}:{line_number}: over-escaped Markdown: {token}")
+        version_blocks = re.findall(r"(?m)^##\s+版本\s*$", text)
+        if len(version_blocks) > 1:
+            add_error(errors, f"{path.relative_to(root)} has {len(version_blocks)} '## 版本' blocks")
+        if len(text) > 8_000:
+            warnings.append(f"{path.relative_to(root)} has {len(text):,} characters (limit 8,000)")
+    notices.append(f"Reference files: {len(reference_files)}; characters: {reference_chars:,}")
+    if reference_chars > 45_000:
+        warnings.append(f"Reference set has {reference_chars:,} characters (target 45,000)")
+
+    score_path = refs_dir / "10_中文写作评价量表.md"
+    if score_path.is_file() and "× 20" not in score_path.read_text(encoding="utf-8-sig"):
+        add_error(errors, "10_中文写作评价量表.md is missing the × 20 percentage conversion")
 
     total_size = sum(path.stat().st_size for path in root.rglob("*") if path.is_file())
     notices.append(f"Uncompressed package size: {total_size:,} bytes")
     if total_size > 25 * 1024 * 1024:
-        fail(errors, "Uncompressed package exceeds the 25 MiB skill upload limit")
-
-
-    return errors, notices
-
-
+        add_error(errors, "Uncompressed package exceeds the 25 MiB skill upload limit")
+    return errors, warnings, notices
 
 
 def main() -> int:
-    root = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else Path(__file__).resolve().parents[1]
-    errors, notices = validate(root)
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).resolve().parents[1])
+    parser.add_argument("--strict-dirname", action="store_true", help="require the exact cwos-writing-system directory name")
+    args = parser.parse_args()
+
+    root = args.root.resolve()
+    errors, warnings, notices = validate(root, args.strict_dirname)
     for notice in notices:
         print(f"INFO: {notice}")
+    for warning in warnings:
+        print(f"WARN: {warning}")
     if errors:
         for error in errors:
             print(f"ERROR: {error}", file=sys.stderr)
         print(f"FAIL: {len(errors)} validation error(s)", file=sys.stderr)
         return 1
-    print("PASS: CWOS skill package is structurally valid")
+    print(f"PASS: CWOS skill package is structurally valid ({len(warnings)} warning(s))")
     return 0
-
-
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
+

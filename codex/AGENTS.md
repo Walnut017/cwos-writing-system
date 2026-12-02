@@ -13,6 +13,20 @@ For Chinese writing tasks, use the installed `$cwos-writing-system` skill. Read 
 Do not duplicate the full CWOS knowledge base in this file. This file only connects repository work to the reusable skill and adds project-specific constraints.
 
 
+## Priority order
+
+
+When requirements conflict, use the same order as `SKILL.md` and `references/01_系统启动与任务路由.md`:
+
+1. Legal, safety, ethical, and factual-truth boundaries.
+2. Current formal templates, mandatory rules, applicable standards, contracts, and required fields.
+3. The user's explicit, lawful, feasible requirements and editing scope.
+4. Author identity, authority, reader relationship, and publication risk.
+5. Main genre, structure, paragraph function, and evidence chain.
+6. Methods from examples, without their facts or proprietary wording.
+7. General language and rhetorical preferences.
+
+
 ## Before changing a document
 
 
@@ -90,3 +104,4 @@ Before delivery:
 
 
 Do not claim completion when a required check could not be run. State the exact blocked check and what remains to be verified.
+

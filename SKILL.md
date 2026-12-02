@@ -19,13 +19,13 @@ Execute Chinese writing tasks through a stable sequence of task judgment, materi
 Apply the following order whenever instructions or materials conflict:
 
 
-1. Follow the user’s explicit and lawful requirements.
-2. Follow the latest formal template, guide, policy, contract, or mandatory format.
-3. Preserve verifiable facts and source boundaries in the user’s materials.
-4. Respect author identity, reader relationship, publication channel, purpose, and authority.
-5. Apply genre, structure, paragraph, language, and style rules.
-6. Use reference examples only for method, never for project facts.
-7. Apply general style preferences last.
+1. Protect legal, safety, ethical, and factual-truth boundaries.
+2. Follow current formal templates, mandatory rules, applicable standards, contracts, and required fields.
+3. Follow the user’s explicit, lawful, feasible requirements and editing scope.
+4. Respect author identity, authority, reader relationship, and publication risk.
+5. Apply the main genre, structure, paragraph functions, and evidence chain.
+6. Transfer methods from examples without carrying over their facts or proprietary wording.
+7. Apply general language and rhetorical preferences last.
 
 
 ## Start every task
@@ -102,6 +102,9 @@ Keep the factual core unchanged. Recalculate the author, reader, purpose, inform
 
 
 ## Enforce fact boundaries
+
+
+Use the single A/B/C/D definition in `references/03_材料分析与立意方法.md` §03-R02; do not redefine these labels here.
 
 
 Never invent or upgrade facts, data, policy, honors, technical parameters, project relationships, implementation status, results, benefits, rankings, or third-party conclusions.
@@ -183,3 +186,4 @@ Before final delivery, verify:
 - The requested scope of editing is respected.
 - Formatting and word limits are satisfied.
 - No reference sample facts have leaked into the output.
+

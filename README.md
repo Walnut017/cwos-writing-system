@@ -2,7 +2,7 @@
 
 CWOS 是一个面向中文写作任务的 Codex Skill，帮助模型识别作者与读者、整理材料与证据、控制事实边界、选择文体和结构，并完成针对性的审校。
 
-当前版本：**v1.2**。本版将 Obsidian 知识库检索纳入技能路由，并补充标题与正文的读者价值、事实状态和证据一致性检查。Obsidian 接入和验证边界见 [`references/Obsidian中文写作知识库接入.md`](references/Obsidian中文写作知识库接入.md)。
+当前版本：**v1.3**。本版统一优先级和 A/B/C/D 事实编码，修正百分制评分并补充任务权重，同时升级包校验脚本。版本记录见 [`references/VERSION.md`](references/VERSION.md)。
 
 ## 安装
 
@@ -27,3 +27,4 @@ git clone https://github.com/Walnut017/cwos-writing-system.git "$env:USERPROFILE
 Obsidian 笔记不包含在本仓库中。只有当前 Codex 环境提供对应的只读连接器时，Skill 才能按任务检索相关笔记；GitHub 上的公开仓库本身不会连接本地 Vault，也不会把知识库写入模型。只读取当前任务需要的少量内容，不把笔记中的示例事实带入真实任务。未运行独立对照评测时，不把检索成功表述为写作质量提升。
 
 本仓库是技能包的公开副本；外层开发目录中的构建基线、重复的历史导出和 ZIP 归档未纳入发布内容。
+
