@@ -43,6 +43,9 @@ BAD_REFERENCE_PATTERNS = [
 ]
 BAD_ESCAPE = re.compile(r"\\#|\\-|\\\*\\\*|\d+\\\.")
 INLINE_CODE = re.compile(r"`+[^`\n]*`+")
+ANTIGRAVITY_BODY_MAX_BYTES = 24_000
+ANTIGRAVITY_FILE_MAX_BYTES = 46_080
+ANTIGRAVITY_FILE_MAX_LINES = 800
 
 
 def add_error(errors: list[str], message: str) -> None:
@@ -156,6 +159,7 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
     if skill_path.is_file():
         text = skill_path.read_text(encoding="utf-8-sig")
         frontmatter = parse_frontmatter(text, errors)
+        frontmatter_match = re.match(r"^---\r?\n.*?\r?\n---\r?\n", text, re.DOTALL)
         unexpected = sorted(set(frontmatter) - {"name", "description"})
         if unexpected:
             add_error(errors, "Unexpected frontmatter keys: " + ", ".join(unexpected))
@@ -166,6 +170,13 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
             add_error(errors, "Frontmatter description is missing")
         elif len(description) > 1024:
             add_error(errors, f"Frontmatter description exceeds 1024 characters: {len(description)}")
+        body = text[frontmatter_match.end():] if frontmatter_match else text
+        body_bytes = len(body.encode("utf-8"))
+        if body_bytes > ANTIGRAVITY_BODY_MAX_BYTES:
+            add_error(errors, f"SKILL.md body exceeds Antigravity's 24,000-byte preload limit: {body_bytes:,}")
+        skill_line_count = len(text.splitlines())
+        if skill_line_count > ANTIGRAVITY_FILE_MAX_LINES:
+            add_error(errors, f"SKILL.md exceeds Antigravity's 800-line read limit: {skill_line_count:,}")
         if "TODO" in text or "[TODO" in text:
             add_error(errors, "SKILL.md still contains TODO placeholders")
         for filename in CORE_REFERENCES:
@@ -190,6 +201,17 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
     for path in reference_files:
         text = path.read_text(encoding="utf-8-sig")
         reference_chars += len(text)
+        line_count = len(text.splitlines())
+        if path.stat().st_size > ANTIGRAVITY_FILE_MAX_BYTES:
+            add_error(
+                errors,
+                f"{path.relative_to(root)} exceeds Antigravity's 46,080-byte per-read limit: {path.stat().st_size:,}",
+            )
+        if line_count > ANTIGRAVITY_FILE_MAX_LINES:
+            add_error(
+                errors,
+                f"{path.relative_to(root)} exceeds Antigravity's 800-line per-read limit: {line_count:,}",
+            )
         for pattern, label in BAD_REFERENCE_PATTERNS:
             for match in pattern.finditer(text):
                 line_number = text.count("\n", 0, match.start()) + 1
@@ -239,3 +261,4 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
+
