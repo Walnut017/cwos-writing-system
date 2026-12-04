@@ -11,7 +11,7 @@
 ### Codex（所有项目可用）
 
 ```bash
-npx skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system --agent codex --global --copy --yes
+npx --yes skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system --agent codex --global --copy --yes
 ```
 
 Skills CLI 将技能安装到 Codex 的全局技能目录 `~/.agents/skills/cwos-writing-system/`。
@@ -19,7 +19,7 @@ Skills CLI 将技能安装到 Codex 的全局技能目录 `~/.agents/skills/cwos
 ### Google Antigravity（所有工作区可用）
 
 ```bash
-npx skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system --agent antigravity --global --copy --yes
+npx --yes skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system --agent antigravity --global --copy --yes
 ```
 
 技能会复制到 Antigravity App、IDE 和 CLI 共用的全局目录 `~/.gemini/config/skills/cwos-writing-system/`。`--copy` 会在 Antigravity 目录写入真实文件。
@@ -29,7 +29,7 @@ npx skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system 
 移除 `--global` 并同时指定两个智能体，即可把技能安装到当前项目供它们共用：
 
 ```bash
-npx skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system --agent codex --agent antigravity --copy --yes
+npx --yes skills@latest add Walnut017/cwos-writing-system --skill cwos-writing-system --agent codex --agent antigravity --copy --yes
 ```
 
 安装后在 Antigravity 新开对话；运行中的 Antigravity CLI 可输入 `/skills reload`。可在消息框输入 `/cwos-writing-system` 手动调用；App 中可从 Agent 侧栏的 Customizations 查看已加载的技能。详见 [Antigravity Agent Skills 文档](https://antigravity.google/docs/skills)。
