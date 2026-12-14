@@ -2,7 +2,7 @@
 
 面向开源与商业 AI Agent 的公开中文写作技能包：**守界引擎（事实、证据、权限下限）× 文气引擎（中文技法、大师风范与活人感上限）**，以 `npx` 一键接入 Codex、Claude Code、Google Antigravity、WorkBuddy、OpenCode、Qwen-Code 等主流 Agent，并适配 DeepSeek、通义千问、GPT、Claude、Gemini 五大底座模型。
 
-**当前版本：v3.0.0** · [版本记录](references/VERSION.md) · [技能入口](SKILL.md) · [WorkBuddy 与多模型接入指南](workbuddy/SKILL_GUIDE.md)
+**当前版本：v3.0.1** · [版本记录](references/VERSION.md) · [技能入口](SKILL.md) · [WorkBuddy 与多模型接入指南](workbuddy/SKILL_GUIDE.md)
 
 ## 核心能力与优先覆盖
 
@@ -54,7 +54,7 @@ npx --yes github:Walnut017/cwos-writing-system --agent all --dry-run
 npx --yes github:Walnut017/cwos-writing-system --list
 ```
 
-安装器更新已有技能时先备份原目录；Codex 内置安装器使用 `CODEX_HOME/skills`（默认 `~/.codex/skills`），与 Vercel Skills CLI 的目录可能不同。安装后请在新对话中检查技能是否加载；在 Antigravity 中可通过 `/cwos-writing-system` 显式触发，CLI 中可运行 `/skills reload`；Codex 与 Claude Code 项目可分别复用 [codex/AGENTS.md](codex/AGENTS.md) 与 [claude/CLAUDE.md](claude/CLAUDE.md)。
+安装器更新已有技能时会先将旧目录备份到技能扫描树之外（全局模式默认 `~/.cwos-backups/`，项目模式默认系统临时目录，避免被 Agent 递归误载为重复技能），随后干净替换目标目录以清除过时旧文件；Codex 内置安装器使用 `CODEX_HOME/skills`（默认 `~/.codex/skills`），与 Vercel Skills CLI 的 `~/.agents/skills` 目录可能不同。安装后请在新对话中检查技能是否加载；在 Antigravity 中可通过 `/cwos-writing-system` 显式触发，CLI 中可运行 `/skills reload`；Codex 与 Claude Code 项目可分别复用 [codex/AGENTS.md](codex/AGENTS.md) 与 [claude/CLAUDE.md](claude/CLAUDE.md)。
 
 ---
 

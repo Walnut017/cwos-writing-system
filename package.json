@@ -1,11 +1,10 @@
 {
   "name": "cwos-writing-system",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "description": "CWOS 中文写作思维系统（v3.0 双引擎版）：守界引擎 × 文气引擎，面向 Codex、Claude Code、Antigravity、WorkBuddy 等开源 Agent 的中文高阶写作技能包。",
   "type": "module",
   "bin": {
-    "cwos-writing-system": "./bin/install.mjs",
-    "cwos-install": "./bin/install.mjs"
+    "cwos-writing-system": "./bin/install.mjs"
   },
   "files": [
     "SKILL.md",

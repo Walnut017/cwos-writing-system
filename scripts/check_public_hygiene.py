@@ -11,9 +11,6 @@ from pathlib import Path
 TEXT_SUFFIXES = {".md", ".yaml", ".yml", ".json", ".jsonl", ".py", ".mjs", ".js", ".txt"}
 SKIP_DIRS = {".git", "node_modules", "__pycache__", ".venv", "dist"}
 
-# Strip inline code and fenced code blocks where literal syntax examples like `[[...]]` may appear
-INLINE_CODE = re.compile(r"`+[^`\n]*`+")
-
 HYGIENE_RULES = (
     (re.compile(r"\[\[[^\]\n]+\]\]"), "Obsidian wikilink found outside code span"),
     (re.compile(r"[A-Za-z]:\\Users\\[^\s\"'`]+"), "Windows local user absolute path"),
