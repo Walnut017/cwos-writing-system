@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate CWOS package structure and static integrity."""
+"""Validate CWOS v3.0 package structure, cross-agent assets, and static integrity."""
 
 from __future__ import annotations
 
@@ -24,28 +24,38 @@ CORE_REFERENCES = [
     "10_中文写作评价量表.md",
     "11_正反案例与修改示范.md",
     "12_模型能力测试题.md",
+    "13_去AI味与活人感手术手册.md",
+    "14_中文大师风范基因库.md",
+    "15_多模型中文调校指南.md",
+    "16_知识库养料蒸馏与脱敏协议.md",
 ]
 REQUIRED_FILES = [
     "SKILL.md",
+    "README.md",
+    "package.json",
+    "bin/install.mjs",
     "agents/openai.yaml",
     "codex/AGENTS.md",
+    "claude/CLAUDE.md",
+    "workbuddy/SKILL_GUIDE.md",
     "tests/test_cases.jsonl",
     "scripts/validate_cwos.py",
     "scripts/lint_draft.py",
     "scripts/eval_check.py",
+    "scripts/check_public_hygiene.py",
     "references/Obsidian中文写作知识库接入.md",
     "references/VERSION.md",
 ]
 BAD_REFERENCE_PATTERNS = [
     (re.compile(r"\bRULE-\d{3}\b"), "undefined RULE-* identifier"),
     (re.compile(r"\bS0[1-9](?:—|-)S10\b"), "unavailable S01—S10 source range"),
-    (re.compile(r"(?m)^\s*接口[：:].*\b13\b"), "nonexistent module 13 interface"),
 ]
 BAD_ESCAPE = re.compile(r"\\#|\\-|\\\*\\\*|\d+\\\.")
 INLINE_CODE = re.compile(r"`+[^`\n]*`+")
 ANTIGRAVITY_BODY_MAX_BYTES = 24_000
 ANTIGRAVITY_FILE_MAX_BYTES = 46_080
 ANTIGRAVITY_FILE_MAX_LINES = 800
+EXPECTED_CASE_COUNT = 45
 
 
 def add_error(errors: list[str], message: str) -> None:
@@ -73,7 +83,7 @@ def validate_jsonl(path: Path, errors: list[str]) -> int:
     count = 0
     seen_ids: set[str] = set()
     ordered_ids: list[str] = []
-    required_keys = {"id", "task", "expected_points", "forbidden", "dimensions"}
+    required_keys = {"id", "domain", "task", "expected_points", "forbidden", "dimensions"}
     for line_number, raw_line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         line = raw_line.strip()
         if not line:
@@ -99,11 +109,14 @@ def validate_jsonl(path: Path, errors: list[str]) -> int:
             seen_ids.add(case_id)
             ordered_ids.append(case_id)
         count += 1
-    expected_ids = [f"CWOS-T{number:02d}" for number in range(1, 31)]
+    expected_ids = [f"CWOS-T{number:02d}" for number in range(1, EXPECTED_CASE_COUNT + 1)]
     if count != len(expected_ids):
-        add_error(errors, f"Expected 30 regression cases, found {count}")
+        add_error(errors, f"Expected {EXPECTED_CASE_COUNT} regression cases, found {count}")
     if ordered_ids != expected_ids:
-        add_error(errors, "Regression case IDs must appear once in order from CWOS-T01 through CWOS-T30")
+        add_error(
+            errors,
+            f"Regression case IDs must appear once in order from CWOS-T01 through CWOS-T{EXPECTED_CASE_COUNT:02d}",
+        )
     return count
 
 
@@ -155,6 +168,23 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
         elif path.stat().st_size == 0:
             add_error(errors, f"Reference is empty: references/{filename}")
 
+    pkg_path = root / "package.json"
+    if pkg_path.is_file():
+        try:
+            pkg = json.loads(pkg_path.read_text(encoding="utf-8-sig"))
+        except json.JSONDecodeError as exc:
+            add_error(errors, f"package.json is invalid JSON: {exc}")
+        else:
+            if pkg.get("name") != SKILL_NAME:
+                add_error(errors, f"package.json name must be {SKILL_NAME!r}")
+            bin_map = pkg.get("bin", {})
+            if not isinstance(bin_map, dict) or not bin_map:
+                add_error(errors, "package.json must expose a bin installer for npx")
+            else:
+                for bin_name, rel_bin in bin_map.items():
+                    if not (root / rel_bin).is_file():
+                        add_error(errors, f"package.json bin {bin_name!r} target missing: {rel_bin}")
+
     skill_path = root / "SKILL.md"
     if skill_path.is_file():
         text = skill_path.read_text(encoding="utf-8-sig")
@@ -172,6 +202,7 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
             add_error(errors, f"Frontmatter description exceeds 1024 characters: {len(description)}")
         body = text[frontmatter_match.end():] if frontmatter_match else text
         body_bytes = len(body.encode("utf-8"))
+        notices.append(f"SKILL.md body bytes: {body_bytes:,} / {ANTIGRAVITY_BODY_MAX_BYTES:,}")
         if body_bytes > ANTIGRAVITY_BODY_MAX_BYTES:
             add_error(errors, f"SKILL.md body exceeds Antigravity's 24,000-byte preload limit: {body_bytes:,}")
         skill_line_count = len(text.splitlines())
@@ -224,8 +255,8 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
         if len(text) > 8_000:
             warnings.append(f"{path.relative_to(root)} has {len(text):,} characters (limit 8,000)")
     notices.append(f"Reference files: {len(reference_files)}; characters: {reference_chars:,}")
-    if reference_chars > 45_000:
-        warnings.append(f"Reference set has {reference_chars:,} characters (target 45,000)")
+    if reference_chars > 85_000:
+        warnings.append(f"Reference set has {reference_chars:,} characters (target 85,000)")
 
     score_path = refs_dir / "10_中文写作评价量表.md"
     if score_path.is_file() and "× 20" not in score_path.read_text(encoding="utf-8-sig"):
@@ -241,7 +272,11 @@ def validate(root: Path, strict_dirname: bool) -> tuple[list[str], list[str], li
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", nargs="?", type=Path, default=Path(__file__).resolve().parents[1])
-    parser.add_argument("--strict-dirname", action="store_true", help="require the exact cwos-writing-system directory name")
+    parser.add_argument(
+        "--strict-dirname",
+        action="store_true",
+        help="require the exact cwos-writing-system directory name",
+    )
     args = parser.parse_args()
 
     root = args.root.resolve()
@@ -261,4 +296,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

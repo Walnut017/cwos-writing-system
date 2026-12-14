@@ -1,0 +1,40 @@
+{
+  "name": "cwos-writing-system",
+  "version": "3.0.0",
+  "description": "CWOS 中文写作思维系统（v3.0 双引擎版）：守界引擎 × 文气引擎，面向 Codex、Claude Code、Antigravity、WorkBuddy 等开源 Agent 的中文高阶写作技能包。",
+  "type": "module",
+  "bin": {
+    "cwos-writing-system": "./bin/install.mjs",
+    "cwos-install": "./bin/install.mjs"
+  },
+  "files": [
+    "SKILL.md",
+    "README.md",
+    "agents/",
+    "bin/",
+    "claude/",
+    "codex/",
+    "workbuddy/",
+    "references/",
+    "scripts/",
+    "tests/"
+  ],
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "keywords": [
+    "chinese-writing",
+    "agent-skills",
+    "codex",
+    "claude-code",
+    "workbuddy",
+    "antigravity",
+    "deepseek",
+    "qwen",
+    "writing-system"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Walnut017/cwos-writing-system.git"
+  }
+}
